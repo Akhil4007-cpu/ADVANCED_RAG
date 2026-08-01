@@ -1,0 +1,17 @@
+streamlit
+python-dotenv
+groq
+langchain-core
+langchain-community
+langchain-text-splitters
+chromadb
+tiktoken
+numpy
+pandas
+python-docx
+openpyxl
+# Local embedding dependencies
+sentence-transformers
+torch
+transformers
+scikit-learn
