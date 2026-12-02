@@ -1,7 +1,6 @@
 """Chat Interface — Handles message display and agent interaction."""
 
 import streamlit as st
-import re
 
 
 def render_chat(agent=None):

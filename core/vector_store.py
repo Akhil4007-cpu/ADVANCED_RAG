@@ -1,13 +1,13 @@
 """Vector Store — embedding-based semantic retrieval."""
 
+import logging
 import os
 import pickle
+
 import numpy as np
 
-import logging
-
 from config.settings import DEFAULT_NAMESPACE, DATA_DIR
-from core.embeddings import LocalEmbeddings, get_embeddings
+from core.embeddings import get_embeddings
 from core.text_splitter import get_text_splitter
 
 logger = logging.getLogger(__name__)
@@ -26,13 +26,13 @@ def _index_paths(namespace: str):
 def get_vectorstore(namespace: str = DEFAULT_NAMESPACE):
     """Return the loaded semantic embeddings and document chunks."""
     paths = _index_paths(namespace)
-    if os.path.exists(paths["embeddings"]) and os.path.exists(paths["chunks"]):
-        data = np.load(paths["embeddings"])
-        embeddings = data["embeddings"]
-        with open(paths["chunks"], "rb") as f:
-            chunks = pickle.load(f)
-        return embeddings, chunks
-    return None
+    if not (os.path.exists(paths["embeddings"]) and os.path.exists(paths["chunks"])):
+        return None
+    data = np.load(paths["embeddings"])
+    embeddings = data["embeddings"]
+    with open(paths["chunks"], "rb") as f:
+        chunks = pickle.load(f)
+    return embeddings, chunks
 
 
 def ingest_documents(documents, namespace: str = DEFAULT_NAMESPACE, max_docs: int = None):
@@ -53,11 +53,8 @@ def ingest_documents(documents, namespace: str = DEFAULT_NAMESPACE, max_docs: in
     try:
         embeddings = np.array(get_embeddings().embed_texts(texts), dtype=np.float32)
     except Exception as exc:
-        logger.warning(
-            "GROQ embedding failed during ingestion, falling back to local embeddings: %s",
-            exc,
-        )
-        embeddings = np.array(LocalEmbeddings().embed_texts(texts), dtype=np.float32)
+        logger.error("Embedding generation failed during ingestion: %s", exc)
+        raise
 
     paths = _index_paths(namespace)
     np.savez_compressed(paths["embeddings"], embeddings=embeddings)
@@ -80,12 +77,10 @@ def search_similar_chunks(query: str, namespace: str = DEFAULT_NAMESPACE, k: int
     try:
         query_vector = np.array(get_embeddings().embed_query(query), dtype=np.float32)
     except Exception as exc:
-        logger.warning(
-            "GROQ query embedding failed, falling back to local embeddings: %s",
-            exc,
-        )
-        query_vector = np.array(LocalEmbeddings().embed_query(query), dtype=np.float32)
-    query_norm = np.linalg.norm(query_vector)
+        logger.error("Query embedding failed: %s", exc)
+        return []
+
+    query_norm = float(np.linalg.norm(query_vector))
     if query_norm == 0:
         return []
 

@@ -1,6 +1,5 @@
 """Document Loader — load text from CSV, TXT, DOCX, XLSX, and markdown."""
 
-import os
 from pathlib import Path
 
 import pandas as pd

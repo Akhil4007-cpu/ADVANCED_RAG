@@ -76,11 +76,18 @@ def _ingest_data(namespace, max_docs, uploaded_file):
             if uploaded_file is not None:
                 # Preserve the uploaded file extension for format detection.
                 suffix = os.path.splitext(uploaded_file.name)[1].lower() or ".txt"
-                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                    tmp.write(uploaded_file.getvalue())
-                    tmp_path = tmp.name
-                docs = load_documents(tmp_path)
-                os.unlink(tmp_path)
+                tmp_path = None
+                try:
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                        tmp.write(uploaded_file.getvalue())
+                        tmp_path = tmp.name
+                    docs = load_documents(tmp_path)
+                finally:
+                    if tmp_path is not None:
+                        try:
+                            os.unlink(tmp_path)
+                        except OSError:
+                            pass
             else:
                 if not os.path.exists(CSV_PATH):
                     st.error(f"Default dataset not found at `{CSV_PATH}`. Please upload a CSV.")
